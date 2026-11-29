@@ -1,4 +1,4 @@
-# Dependency source: pyproject.toml (+ uv.lock when present; it is gitignored here) (requires-python >= 3.12).
+# Dependency source: pyproject.toml + the committed uv.lock (requires-python >= 3.12).
 
 # --- Build Stage ---
 FROM python:3.12-slim AS builder
@@ -11,10 +11,10 @@ ENV UV_COMPILE_BYTECODE=1 \
 
 WORKDIR /build
 
-# Install exactly what uv.lock pins (runtime dependencies only).
-# uv.lock is gitignored in this repo, so a fresh checkout (CI) resolves from pyproject.toml; a local lock is used when present.
-COPY pyproject.toml uv.lock* ./
-RUN uv sync --no-dev --no-install-project
+# Install exactly what uv.lock pins (runtime dependencies only); --frozen fails
+# instead of re-resolving if the lock is out of date.
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev --no-install-project
 
 # Generate the gRPC stubs (not committed), keeping the package-style import the
 # service expects: `from app.grpc.generated import embedding_pb2`.

@@ -9,9 +9,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v3
-      # uv.lock is gitignored in this repo and there is no requirements.txt, so uv resolves from pyproject.toml (CPU-only torch index).
+      # uv.lock is committed; --frozen installs exactly what it pins (CPU-only torch index).
       - name: Install dependencies
-        run: uv sync --python 3.12
+        run: uv sync --frozen --python 3.12
       # The gRPC stubs are not committed (see the Dockerfile): generate them before importing the app.
       - name: Generate gRPC stubs
         run: |

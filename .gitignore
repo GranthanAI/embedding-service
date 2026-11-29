@@ -98,9 +98,6 @@ cython_debug/
 # Poetry lock (generated)
 poetry.lock
 
-# UV
-uv.lock
-
 # gRPC generated files
 app/grpc/generated/*_pb2.py
 app/grpc/generated/*_pb2_grpc.py
