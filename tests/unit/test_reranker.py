@@ -64,7 +64,9 @@ def test_too_many_passages_rejected():
 
 def test_servicer_returns_model_and_scores():
     s = EmbeddingServiceServicer(MagicMock(), reranker=make())
-    res = s.Rerank(pb.RerankRequest(query="x y", passages=["x", "y x", "z"]), MagicMock())
+    res = s.Rerank(
+        pb.RerankRequest(query="x y", passages=["x", "y x", "z"]), MagicMock()
+    )
     assert res.model == "fake/ce" and list(res.scores) == [1.0, 2.0, 0.0]
 
 

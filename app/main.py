@@ -14,7 +14,11 @@ from app.schemas.embedding import HealthResponse, ReadinessResponse
 
 setup_logging(debug_mode=settings.DEBUG, log_level=settings.LOG_LEVEL)
 # REST and gRPC both run in this one process (app/lifespan.py), so this single call covers them.
-init_sentry(settings.SENTRY_DSN, settings.SENTRY_ENVIRONMENT or settings.APP_ENV, settings.SENTRY_RELEASE)
+init_sentry(
+    settings.SENTRY_DSN,
+    settings.SENTRY_ENVIRONMENT or settings.APP_ENV,
+    settings.SENTRY_RELEASE,
+)
 
 app = FastAPI(
     title="GraphGPT Embedding Service",
@@ -22,7 +26,7 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
     docs_url="/docs",
-    redoc_url="/redoc"
+    redoc_url="/redoc",
 )
 
 # ── Middleware ───────────────────────────────────────────────────────────────
@@ -43,7 +47,7 @@ app.mount("/metrics", metrics_app)
     response_model=HealthResponse,
     status_code=status.HTTP_200_OK,
     tags=["Observability"],
-    summary="Liveness Probe"
+    summary="Liveness Probe",
 )
 async def health_check():
     """Shallow process liveness probe."""
@@ -55,27 +59,28 @@ async def health_check():
     response_model=ReadinessResponse,
     status_code=status.HTTP_200_OK,
     tags=["Observability"],
-    summary="Readiness Probe"
+    summary="Readiness Probe",
 )
 async def readiness_check(response: Response):
     """Deep readiness probe checking model loading status."""
     container = getattr(app.state, "container", None)
-    model_ok = container is not None and container.model_manager is not None and container.model_manager.is_loaded()
+    model_ok = (
+        container is not None
+        and container.model_manager is not None
+        and container.model_manager.is_loaded()
+    )
 
     if not model_ok:
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
-        return ReadinessResponse(
-            status="DOWN",
-            details={"model": "UNLOADED"}
-        )
+        return ReadinessResponse(status="DOWN", details={"model": "UNLOADED"})
 
     return ReadinessResponse(
         status="UP",
         details={
             "model": settings.MODEL_NAME,
             "dimension": str(container.model_manager.get_dimension()),
-            "device": settings.DEVICE
-        }
+            "device": settings.DEVICE,
+        },
     )
 
 

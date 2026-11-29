@@ -19,10 +19,14 @@ from app.models.priority_gate import PriorityGate
 def resolve_load_target(model_name: str, model_path: Optional[str]) -> tuple[str, str]:
     """(what to load, why). A local MODEL_PATH is used only if it names the same model as MODEL_NAME (compared by last path component,
     case-insensitively); otherwise MODEL_NAME is loaded. Without this, setting MODEL_NAME=<another model> while MODEL_PATH still pointed at
-    the previous one would load the OLD weights under the NEW name and index vectors that are mislabelled."""
+    the previous one would load the OLD weights under the NEW name and index vectors that are mislabelled.
+    """
     if not model_path or not os.path.exists(model_path):
         return model_name, "model_path_unset_or_missing"
-    if os.path.basename(os.path.normpath(model_path)).lower() == model_name.replace("\\", "/").rstrip("/").split("/")[-1].lower():
+    if (
+        os.path.basename(os.path.normpath(model_path)).lower()
+        == model_name.replace("\\", "/").rstrip("/").split("/")[-1].lower()
+    ):
         return model_path, "model_path_matches_model_name"
     return model_name, "model_path_is_a_different_model"
 
@@ -81,9 +85,13 @@ class ModelManager:
                     "loading MODEL_NAME."
                 )
             elif target == self.model_path:
-                logger.info(f"Loading SentenceTransformer from configured local path: {target}")
+                logger.info(
+                    f"Loading SentenceTransformer from configured local path: {target}"
+                )
             else:
-                logger.info(f"Local path '{self.model_path}' not found or unspecified. Loading from model name: {target}")
+                logger.info(
+                    f"Local path '{self.model_path}' not found or unspecified. Loading from model name: {target}"
+                )
 
             try:
                 self._model = SentenceTransformer(target, device=self.device)
@@ -123,7 +131,11 @@ class ModelManager:
         """Hugging Face id of the tokenizer for this model. A bare sentence-transformers name gets its org prefix."""
         if self._tokenizer_id:
             return self._tokenizer_id
-        return self.model_name if "/" in self.model_name else f"sentence-transformers/{self.model_name}"
+        return (
+            self.model_name
+            if "/" in self.model_name
+            else f"sentence-transformers/{self.model_name}"
+        )
 
     def count_truncated(self, texts: List[str]) -> int:
         """
@@ -134,7 +146,9 @@ class ModelManager:
             return 0
         try:
             limit = int(self._model.max_seq_length)
-            ids = self._model.tokenizer(texts, add_special_tokens=True, truncation=False)["input_ids"]
+            ids = self._model.tokenizer(
+                texts, add_special_tokens=True, truncation=False
+            )["input_ids"]
             over = sum(1 for x in ids if len(x) > limit)
             EMBEDDING_INPUTS.inc(len(texts))
             if over:
@@ -157,7 +171,7 @@ class ModelManager:
                 text,
                 convert_to_numpy=True,
                 normalize_embeddings=self.normalize,
-                show_progress_bar=False
+                show_progress_bar=False,
             )
         return embedding.tolist()
 
@@ -180,7 +194,7 @@ class ModelManager:
                     convert_to_numpy=True,
                     normalize_embeddings=self.normalize,
                     batch_size=len(texts),
-                    show_progress_bar=False
+                    show_progress_bar=False,
                 )
             return embeddings.tolist()
 
@@ -194,14 +208,14 @@ class ModelManager:
         try:
             out: List[List[float]] = []
             for start in range(0, len(texts), self.bulk_slice_size):
-                piece = texts[start:start + self.bulk_slice_size]
+                piece = texts[start : start + self.bulk_slice_size]
                 with self.gate.bulk():
                     embeddings = self._model.encode(
                         piece,
                         convert_to_numpy=True,
                         normalize_embeddings=self.normalize,
                         batch_size=len(piece),
-                        show_progress_bar=False
+                        show_progress_bar=False,
                     )
                 out.extend(embeddings.tolist())
             return out

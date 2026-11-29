@@ -44,7 +44,10 @@ def test_model_info_reports_max_seq_length_and_tokenizer_id(mock_st):
     assert mm.get_max_seq_length() == 256
     assert mm.get_tokenizer_id() == "sentence-transformers/all-MiniLM-L6-v2"
     assert ModelManager(model_name="BAAI/bge-m3").get_tokenizer_id() == "BAAI/bge-m3"
-    assert ModelManager(model_name="x", tokenizer_id="org/tok").get_tokenizer_id() == "org/tok"
+    assert (
+        ModelManager(model_name="x", tokenizer_id="org/tok").get_tokenizer_id()
+        == "org/tok"
+    )
 
 
 def test_max_seq_length_before_load_raises():

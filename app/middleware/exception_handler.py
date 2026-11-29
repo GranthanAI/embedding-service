@@ -20,7 +20,9 @@ def register_exception_handlers(app: FastAPI) -> None:
         logger.warning(f"Empty text validation failure: {exc.message}")
         return JSONResponse(
             status_code=status.HTTP_400_BAD_REQUEST,
-            content=ErrorResponse(error="Empty Text", code=exc.code, details=exc.message).model_dump()
+            content=ErrorResponse(
+                error="Empty Text", code=exc.code, details=exc.message
+            ).model_dump(),
         )
 
     @app.exception_handler(TextTooLongException)
@@ -28,7 +30,9 @@ def register_exception_handlers(app: FastAPI) -> None:
         logger.warning(f"Text length limit exceeded: {exc.message}")
         return JSONResponse(
             status_code=status.HTTP_400_BAD_REQUEST,
-            content=ErrorResponse(error="Text Exceeds Limit", code=exc.code, details=exc.message).model_dump()
+            content=ErrorResponse(
+                error="Text Exceeds Limit", code=exc.code, details=exc.message
+            ).model_dump(),
         )
 
     @app.exception_handler(BatchSizeExceededException)
@@ -36,7 +40,9 @@ def register_exception_handlers(app: FastAPI) -> None:
         logger.warning(f"Batch size limit exceeded: {exc.message}")
         return JSONResponse(
             status_code=status.HTTP_400_BAD_REQUEST,
-            content=ErrorResponse(error="Batch Size Exceeded", code=exc.code, details=exc.message).model_dump()
+            content=ErrorResponse(
+                error="Batch Size Exceeded", code=exc.code, details=exc.message
+            ).model_dump(),
         )
 
     @app.exception_handler(ValidationException)
@@ -44,7 +50,9 @@ def register_exception_handlers(app: FastAPI) -> None:
         logger.warning(f"Validation error: {exc.message}")
         return JSONResponse(
             status_code=status.HTTP_400_BAD_REQUEST,
-            content=ErrorResponse(error="Validation Error", code=exc.code, details=exc.message).model_dump()
+            content=ErrorResponse(
+                error="Validation Error", code=exc.code, details=exc.message
+            ).model_dump(),
         )
 
     @app.exception_handler(OverloadedException)
@@ -52,7 +60,9 @@ def register_exception_handlers(app: FastAPI) -> None:
         logger.warning("Bulk queue full: request rejected")
         return JSONResponse(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            content=ErrorResponse(error="Overloaded", code=exc.code, details=exc.message).model_dump()
+            content=ErrorResponse(
+                error="Overloaded", code=exc.code, details=exc.message
+            ).model_dump(),
         )
 
     @app.exception_handler(ModelLoadException)
@@ -60,7 +70,9 @@ def register_exception_handlers(app: FastAPI) -> None:
         logger.error(f"Model load exception: {exc.message}")
         return JSONResponse(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            content=ErrorResponse(error="Model Service Unavailable", code=exc.code, details=exc.message).model_dump()
+            content=ErrorResponse(
+                error="Model Service Unavailable", code=exc.code, details=exc.message
+            ).model_dump(),
         )
 
     @app.exception_handler(Exception)
@@ -68,5 +80,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         logger.error(f"Unhandled internal server error: {str(exc)}", exc_info=True)
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            content=ErrorResponse(error="Internal Server Error", code="INTERNAL_ERROR", details=str(exc)).model_dump()
+            content=ErrorResponse(
+                error="Internal Server Error", code="INTERNAL_ERROR", details=str(exc)
+            ).model_dump(),
         )

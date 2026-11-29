@@ -12,6 +12,7 @@ from app.services.query_cache import QueryCache, RedisLayer
 
 class FakeModel:
     """Sleeps proportionally to the number of texts; records call sizes."""
+
     max_seq_length = 8
 
     def __init__(self, per_text=0.01):
@@ -69,7 +70,12 @@ def test_bulk_vectors_keep_order_and_count():
 
 
 def test_bounded_bulk_queue_rejects_when_full():
-    m = manager(FakeModel(per_text=0.05), priority_lanes=True, bulk_slice_size=4, bulk_max_pending=1)
+    m = manager(
+        FakeModel(per_text=0.05),
+        priority_lanes=True,
+        bulk_slice_size=4,
+        bulk_max_pending=1,
+    )
     t = threading.Thread(target=lambda: m.encode_batch(["x"] * 8))
     t.start()
     time.sleep(0.05)
@@ -88,7 +94,9 @@ def test_servicer_maps_overload_to_resource_exhausted():
     svc = MagicMock()
     svc.generate_batch.side_effect = OverloadedException("full")
     ctx = MagicMock()
-    EmbeddingServiceServicer(svc).GenerateEmbeddings(pb.BatchEmbeddingRequest(texts=["a"]), ctx)
+    EmbeddingServiceServicer(svc).GenerateEmbeddings(
+        pb.BatchEmbeddingRequest(texts=["a"]), ctx
+    )
     assert ctx.abort.call_args[0][0] == grpc.StatusCode.RESOURCE_EXHAUSTED
 
 
@@ -123,7 +131,11 @@ def test_cache_lru_eviction():
     c.put("m", "b", [2.0])
     c.get("m", "a")  # a is now most recent
     c.put("m", "c", [3.0])  # evicts b
-    assert c.get("m", "b") is None and c.get("m", "a") == [1.0] and c.get("m", "c") == [3.0]
+    assert (
+        c.get("m", "b") is None
+        and c.get("m", "a") == [1.0]
+        and c.get("m", "c") == [3.0]
+    )
 
 
 def test_cache_size_zero_is_disabled():

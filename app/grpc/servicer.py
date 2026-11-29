@@ -1,5 +1,9 @@
 import grpc
-from app.core.exceptions import EmbeddingServiceException, OverloadedException, ValidationException
+from app.core.exceptions import (
+    EmbeddingServiceException,
+    OverloadedException,
+    ValidationException,
+)
 from app.core.logging import logger
 from app.grpc.generated import embedding_pb2, embedding_pb2_grpc
 from app.services.embedding_service import EmbeddingService
@@ -28,13 +32,19 @@ class EmbeddingServiceServicer(embedding_pb2_grpc.EmbeddingServiceServicer):
             requested = request.model.strip()
             if requested:
                 if hasattr(reranker, "for_model"):
-                    reranker = reranker.for_model(requested)          # ValidationException if the model is not enabled
+                    reranker = reranker.for_model(
+                        requested
+                    )  # ValidationException if the model is not enabled
                 elif requested != reranker.model_name:
-                    raise ValidationException(f"Reranker '{requested}' is not enabled on this server. Enabled: {reranker.model_name}.")
+                    raise ValidationException(
+                        f"Reranker '{requested}' is not enabled on this server. Enabled: {reranker.model_name}."
+                    )
             elif hasattr(reranker, "for_model"):
-                reranker = reranker.for_model("")                      # the server default
+                reranker = reranker.for_model("")  # the server default
             scores = reranker.rerank(request.query, list(request.passages))
-            return embedding_pb2.RerankResponse(model=reranker.model_name, scores=scores)
+            return embedding_pb2.RerankResponse(
+                model=reranker.model_name, scores=scores
+            )
         except EmbeddingServiceException as e:
             logger.warning(f"gRPC Rerank error: {e.message}")
             code = (
@@ -53,9 +63,7 @@ class EmbeddingServiceServicer(embedding_pb2_grpc.EmbeddingServiceServicer):
         try:
             res = self.embedding_service.generate_single(request.text)
             return embedding_pb2.EmbeddingResponse(
-                model=res.model,
-                dimension=res.dimension,
-                embedding=res.embedding
+                model=res.model, dimension=res.dimension, embedding=res.embedding
             )
         except OverloadedException as e:
             logger.warning(f"gRPC GenerateEmbedding rejected: bulk queue full")
@@ -84,17 +92,15 @@ class EmbeddingServiceServicer(embedding_pb2_grpc.EmbeddingServiceServicer):
             context.abort(grpc.StatusCode.INTERNAL, f"Internal server error: {str(e)}")
 
     def GenerateEmbeddings(
-        self, request: embedding_pb2.BatchEmbeddingRequest, context: grpc.ServicerContext
+        self,
+        request: embedding_pb2.BatchEmbeddingRequest,
+        context: grpc.ServicerContext,
     ) -> embedding_pb2.BatchEmbeddingResponse:
         try:
             res = self.embedding_service.generate_batch(list(request.texts))
-            vectors = [
-                embedding_pb2.FloatVector(values=v) for v in res.embeddings
-            ]
+            vectors = [embedding_pb2.FloatVector(values=v) for v in res.embeddings]
             return embedding_pb2.BatchEmbeddingResponse(
-                model=res.model,
-                dimension=res.dimension,
-                embeddings=vectors
+                model=res.model, dimension=res.dimension, embeddings=vectors
             )
         except OverloadedException as e:
             logger.warning(f"gRPC GenerateEmbeddings rejected: bulk queue full")

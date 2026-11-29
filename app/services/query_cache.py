@@ -29,7 +29,9 @@ class RedisLayer:
     hashes, so no text is stored in key names or logs.
     """
 
-    def __init__(self, url: str, ttl_seconds: int = 3600, cooldown: float = 30.0, client=None):
+    def __init__(
+        self, url: str, ttl_seconds: int = 3600, cooldown: float = 30.0, client=None
+    ):
         self.ttl = ttl_seconds
         self.cooldown = cooldown
         self._down_until = 0.0
@@ -49,7 +51,9 @@ class RedisLayer:
 
     def _trip(self, e: Exception) -> None:
         self._down_until = time.monotonic() + self.cooldown
-        logger.warning(f"Query cache Redis unavailable, skipping for {self.cooldown:.0f}s: {type(e).__name__}")
+        logger.warning(
+            f"Query cache Redis unavailable, skipping for {self.cooldown:.0f}s: {type(e).__name__}"
+        )
 
     def get(self, key: str) -> Optional[List[float]]:
         if not self._usable():
@@ -67,7 +71,9 @@ class RedisLayer:
         if not self._usable():
             return
         try:
-            self._client.set(key, np.asarray(vector, dtype=np.float32).tobytes(), ex=self.ttl)
+            self._client.set(
+                key, np.asarray(vector, dtype=np.float32).tobytes(), ex=self.ttl
+            )
         except Exception as e:
             self._trip(e)
 

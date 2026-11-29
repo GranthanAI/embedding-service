@@ -37,7 +37,9 @@ class Reranker:
         self._factory = model_factory
         self._model = None
         self._lock = threading.Lock()  # guards loading
-        self._predict_lock = threading.Lock()  # the model object is not safely concurrent
+        self._predict_lock = (
+            threading.Lock()
+        )  # the model object is not safely concurrent
 
     def is_loaded(self) -> bool:
         return self._model is not None
@@ -51,13 +53,19 @@ class Reranker:
                 if factory is None:
                     from sentence_transformers import CrossEncoder as factory
                 start = time.perf_counter()
-                self._model = factory(self.model_name, device=self.device, max_length=self.max_length)
+                self._model = factory(
+                    self.model_name, device=self.device, max_length=self.max_length
+                )
                 RERANK_MODEL_LOADED.set(1)
-                logger.info(f"Loaded reranker '{self.model_name}' in {time.perf_counter() - start:.1f}s")
+                logger.info(
+                    f"Loaded reranker '{self.model_name}' in {time.perf_counter() - start:.1f}s"
+                )
             except Exception as e:
                 RERANK_MODEL_LOADED.set(0)
                 logger.error(f"Failed to load reranker: {e}", exc_info=True)
-                raise ModelLoadException(f"Failed to load reranker '{self.model_name}': {e}")
+                raise ModelLoadException(
+                    f"Failed to load reranker '{self.model_name}': {e}"
+                )
 
     def unload(self) -> None:
         """Frees the model (waits for an in-flight predict). A later rerank() lazily reloads it."""
@@ -72,7 +80,9 @@ class Reranker:
             raise ValidationException("Rerank 'query' cannot be empty.")
         if not passages:
             RERANK_ERRORS.labels(error_type="NoPassages").inc()
-            raise ValidationException("Rerank 'passages' must contain at least one passage.")
+            raise ValidationException(
+                "Rerank 'passages' must contain at least one passage."
+            )
         if len(passages) > self.max_passages:
             RERANK_ERRORS.labels(error_type="TooManyPassages").inc()
             raise ValidationException(

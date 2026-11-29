@@ -22,17 +22,21 @@ class GRPCServer:
         self.server = grpc.server(
             futures.ThreadPoolExecutor(max_workers=settings.GRPC_MAX_WORKERS),
             options=[
-                ('grpc.max_send_message_length', settings.GRPC_MAX_MESSAGE_LENGTH),
-                ('grpc.max_receive_message_length', settings.GRPC_MAX_MESSAGE_LENGTH),
-            ]
+                ("grpc.max_send_message_length", settings.GRPC_MAX_MESSAGE_LENGTH),
+                ("grpc.max_receive_message_length", settings.GRPC_MAX_MESSAGE_LENGTH),
+            ],
         )
-        servicer = EmbeddingServiceServicer(self.embedding_service, reranker=self.reranker)
+        servicer = EmbeddingServiceServicer(
+            self.embedding_service, reranker=self.reranker
+        )
         embedding_pb2_grpc.add_EmbeddingServiceServicer_to_server(servicer, self.server)
 
         bind_address = f"{settings.GRPC_HOST}:{settings.GRPC_PORT}"
         self.server.add_insecure_port(bind_address)
         self.server.start()
-        logger.info(f"gRPC server started on {bind_address} with {settings.GRPC_MAX_WORKERS} workers.")
+        logger.info(
+            f"gRPC server started on {bind_address} with {settings.GRPC_MAX_WORKERS} workers."
+        )
 
     def stop(self, grace: float = 5.0) -> None:
         if self.server:

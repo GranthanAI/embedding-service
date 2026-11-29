@@ -46,8 +46,14 @@ class Container:
             max_batch_size=settings.MAX_BATCH_SIZE,
             query_cache=QueryCache(
                 size=settings.QUERY_CACHE_SIZE,
-                redis_layer=RedisLayer(settings.QUERY_CACHE_REDIS_URL, settings.QUERY_CACHE_REDIS_TTL_SECONDS)
-                if settings.QUERY_CACHE_REDIS_URL else None,
+                redis_layer=(
+                    RedisLayer(
+                        settings.QUERY_CACHE_REDIS_URL,
+                        settings.QUERY_CACHE_REDIS_TTL_SECONDS,
+                    )
+                    if settings.QUERY_CACHE_REDIS_URL
+                    else None
+                ),
             ),
             query_prefix=settings.QUERY_PREFIX,
             passage_prefix=settings.PASSAGE_PREFIX,

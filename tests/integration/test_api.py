@@ -31,11 +31,13 @@ def client_with_mocked_service(monkeypatch):
 
     # Patch Container so the lifespan startup does not load the real SentenceTransformer
     from app.core.container import Container
+
     monkeypatch.setattr(Container, "init_resources", mock_init_resources)
     monkeypatch.setattr(Container, "shutdown_resources", mock_shutdown_resources)
 
     # Disable gRPC server start in test lifespan to avoid port conflicts / background threads
     from app.grpc.server import GRPCServer
+
     monkeypatch.setattr(GRPCServer, "start", lambda self: None)
     monkeypatch.setattr(GRPCServer, "stop", lambda self: None)
 
@@ -57,7 +59,9 @@ def test_readiness_check(client_with_mocked_service):
 
 
 def test_embed_single_endpoint(client_with_mocked_service):
-    res = client_with_mocked_service.post("/v1/embed", json={"text": "User prefers FastAPI"})
+    res = client_with_mocked_service.post(
+        "/v1/embed", json={"text": "User prefers FastAPI"}
+    )
     assert res.status_code == 200
     data = res.json()
     assert data["model"] == "all-MiniLM-L6-v2"
@@ -66,7 +70,9 @@ def test_embed_single_endpoint(client_with_mocked_service):
 
 
 def test_embed_batch_endpoint(client_with_mocked_service):
-    res = client_with_mocked_service.post("/v1/embed/batch", json={"texts": ["Text 1", "Text 2"]})
+    res = client_with_mocked_service.post(
+        "/v1/embed/batch", json={"texts": ["Text 1", "Text 2"]}
+    )
     assert res.status_code == 200
     data = res.json()
     assert data["model"] == "all-MiniLM-L6-v2"

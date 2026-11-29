@@ -25,7 +25,12 @@ class RerankerPool:
         factory: Optional[Callable[[str], Reranker]] = None,
     ):
         self.model_name = default_model
-        self.allowed = list(dict.fromkeys([default_model] + [m.strip() for m in (allowed_models or []) if m.strip()]))
+        self.allowed = list(
+            dict.fromkeys(
+                [default_model]
+                + [m.strip() for m in (allowed_models or []) if m.strip()]
+            )
+        )
         self.max_loaded = max(1, max_loaded)
         self._factory = factory or (lambda name: Reranker(model_name=name))
         self._rerankers: "OrderedDict[str, Reranker]" = OrderedDict()
@@ -34,16 +39,33 @@ class RerankerPool:
     def for_model(self, model: str = "") -> Reranker:
         name = (model or "").strip() or self.model_name
         if name not in self.allowed:
-            raise ValidationException(f"Reranker '{name}' is not enabled on this server. Enabled: {', '.join(self.allowed)}.")
+            raise ValidationException(
+                f"Reranker '{name}' is not enabled on this server. Enabled: {', '.join(self.allowed)}."
+            )
         with self._lock:
             reranker = self._rerankers.get(name)
             if reranker is None:
                 reranker = self._factory(name)
                 self._rerankers[name] = reranker
             self._rerankers.move_to_end(name)
-            while len([r for r in self._rerankers.values() if r.is_loaded() or r is reranker]) > self.max_loaded:
-                victim_name = next(n for n, r in self._rerankers.items() if r is not reranker and r.is_loaded())
-                logger.info(f"Evicting reranker '{victim_name}' to stay within RERANKER_MAX_LOADED={self.max_loaded}")
+            while (
+                len(
+                    [
+                        r
+                        for r in self._rerankers.values()
+                        if r.is_loaded() or r is reranker
+                    ]
+                )
+                > self.max_loaded
+            ):
+                victim_name = next(
+                    n
+                    for n, r in self._rerankers.items()
+                    if r is not reranker and r.is_loaded()
+                )
+                logger.info(
+                    f"Evicting reranker '{victim_name}' to stay within RERANKER_MAX_LOADED={self.max_loaded}"
+                )
                 self._rerankers[victim_name].unload()
                 del self._rerankers[victim_name]
         return reranker
