@@ -1,11 +1,11 @@
 from unittest.mock import MagicMock
+
 import pytest
 
 from app.core.exceptions import (
     BatchSizeExceededException,
     EmptyTextException,
     TextTooLongException,
-    ValidationException,
 )
 from app.services.embedding_service import EmbeddingService
 

@@ -1,4 +1,6 @@
-"""Which models run is configuration: the embedding model (path trap, prefixes, sequence cap) and the reranker (default, allowlist, eviction)."""
+"""Which models run is configuration: the embedding model (path trap, prefixes, sequence
+cap) and the reranker (default, allowlist, eviction).
+"""
 
 from unittest.mock import MagicMock, patch
 
@@ -16,7 +18,8 @@ from app.services.embedding_service import EmbeddingService
 from app.services.query_cache import QueryCache
 
 
-# ---- the model path can no longer silently keep the old weights ---------------------------------------------------------------
+# ---- the model path can no longer silently keep the old weights
+# ---------------------------------------------------------------
 def test_a_local_path_is_used_only_when_it_names_the_configured_model(tmp_path):
     minilm = tmp_path / "all-MiniLM-L6-v2"
     minilm.mkdir()
@@ -27,7 +30,8 @@ def test_a_local_path_is_used_only_when_it_names_the_configured_model(tmp_path):
     assert resolve_load_target("sentence-transformers/all-MiniLM-L6-v2", str(minilm))[
         0
     ] == str(minilm)
-    # MODEL_NAME changed to another model but MODEL_PATH still points at the old one: the NAME wins.
+    # MODEL_NAME changed to another model but MODEL_PATH still points at the old
+    # one: the NAME wins.
     assert resolve_load_target("intfloat/multilingual-e5-large", str(minilm)) == (
         "intfloat/multilingual-e5-large",
         "model_path_is_a_different_model",
@@ -83,7 +87,8 @@ def test_max_seq_length_can_only_lower_the_models_own_limit(mock_st):
     assert model3.max_seq_length == 512  # 0 = the model's own limit
 
 
-# ---- prefixes ----------------------------------------------------------------------------------------------------------------
+# ---- prefixes
+# ----------------------------------------------------------------------------------------------------------------
 class Recorder:
     model_name, normalize = "e5", True
 
@@ -102,7 +107,7 @@ class Recorder:
         return [[0.0, 1.0, 0.0] for _ in texts]
 
 
-def test_query_prefix_goes_on_single_calls_and_passage_prefix_on_batches_and_defaults_change_nothing():
+def test_query_prefix_goes_on_single_calls_and_passage_prefix_on_batches_and_defaults_change_nothing():  # noqa: E501 - long descriptive test name kept as is
     rec = Recorder()
     svc = EmbeddingService(rec, query_prefix="query: ", passage_prefix="passage: ")
     svc.generate_single("  what is x  ")
@@ -134,7 +139,8 @@ def test_the_query_cache_is_keyed_by_prefix_so_changing_it_cannot_serve_stale_ve
     assert again.single == []  # same prefix: served from cache
 
 
-# ---- reranker pool -----------------------------------------------------------------------------------------------------------
+# ---- reranker pool
+# -----------------------------------------------------------------------------------------------------------
 class FakeCE:
     loads = []
 
@@ -173,7 +179,7 @@ def test_a_model_outside_the_allowlist_is_refused_before_anything_is_loaded():
     assert FakeCE.loads == []
 
 
-def test_only_max_loaded_rerankers_stay_in_memory_and_the_least_recently_used_is_evicted():
+def test_only_max_loaded_rerankers_stay_in_memory_and_the_least_recently_used_is_evicted():  # noqa: E501 - long descriptive test name kept as is
     p = pool(max_loaded=1)
     p.rerank("q", ["abc"], model="org/default")
     p.rerank("q", ["abc"], model="org/small")
@@ -189,7 +195,8 @@ def test_only_max_loaded_rerankers_stay_in_memory_and_the_least_recently_used_is
     assert FakeCE.loads == ["org/default", "org/small"]  # nothing was reloaded
 
 
-# ---- the Rerank RPC ----------------------------------------------------------------------------------------------------------
+# ---- the Rerank RPC
+# ----------------------------------------------------------------------------------------------------------
 def rpc(p, **fields):
     ctx = MagicMock()
     ctx.abort.side_effect = RuntimeError("aborted")
@@ -237,7 +244,8 @@ def test_a_single_reranker_still_works_and_only_accepts_its_own_name():
         rpc(single, model="org/other")
 
 
-# ---- everything above is a setting ---------------------------------------------------------------------------------------------
+# ---- everything above is a setting
+# ---------------------------------------------------------------------------------------------
 def test_every_model_choice_is_a_setting_with_a_default_that_changes_nothing(
     monkeypatch,
 ):

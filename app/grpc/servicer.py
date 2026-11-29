@@ -1,4 +1,5 @@
 import grpc
+
 from app.core.exceptions import (
     EmbeddingServiceException,
     OverloadedException,
@@ -37,7 +38,8 @@ class EmbeddingServiceServicer(embedding_pb2_grpc.EmbeddingServiceServicer):
                     )  # ValidationException if the model is not enabled
                 elif requested != reranker.model_name:
                     raise ValidationException(
-                        f"Reranker '{requested}' is not enabled on this server. Enabled: {reranker.model_name}."
+                        f"Reranker '{requested}' is not enabled on this server. "
+                        f"Enabled: {reranker.model_name}."
                     )
             elif hasattr(reranker, "for_model"):
                 reranker = reranker.for_model("")  # the server default
@@ -66,7 +68,7 @@ class EmbeddingServiceServicer(embedding_pb2_grpc.EmbeddingServiceServicer):
                 model=res.model, dimension=res.dimension, embedding=res.embedding
             )
         except OverloadedException as e:
-            logger.warning(f"gRPC GenerateEmbedding rejected: bulk queue full")
+            logger.warning("gRPC GenerateEmbedding rejected: bulk queue full")
             context.abort(grpc.StatusCode.RESOURCE_EXHAUSTED, e.message)
         except EmbeddingServiceException as e:
             logger.warning(f"gRPC GenerateEmbedding validation error: {e.message}")
@@ -103,7 +105,7 @@ class EmbeddingServiceServicer(embedding_pb2_grpc.EmbeddingServiceServicer):
                 model=res.model, dimension=res.dimension, embeddings=vectors
             )
         except OverloadedException as e:
-            logger.warning(f"gRPC GenerateEmbeddings rejected: bulk queue full")
+            logger.warning("gRPC GenerateEmbeddings rejected: bulk queue full")
             context.abort(grpc.StatusCode.RESOURCE_EXHAUSTED, e.message)
         except EmbeddingServiceException as e:
             logger.warning(f"gRPC GenerateEmbeddings validation error: {e.message}")

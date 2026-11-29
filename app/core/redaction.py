@@ -1,9 +1,11 @@
 """Strip personal data and secrets from anything that leaves the process for Sentry.
 
-Pure Python, no imports from the rest of the service. Redacts by key name (anything named like a key, token, secret, password,
-credential, otp or code; Authorization and cookie headers; message, document and request-body content; e-mail addresses; share and
-invite tokens; Razorpay ids) and by value shape (JWTs, Bearer tokens, e-mail addresses, Razorpay ids, API keys), so a secret inside
-an exception string is masked as well.
+Pure Python, no imports from the rest of the service. Redacts by key name
+(anything named like a key, token, secret, password, credential, otp or code;
+Authorization and cookie headers; message, document and request-body content;
+e-mail addresses; share and invite tokens; Razorpay ids) and by value shape
+(JWTs, Bearer tokens, e-mail addresses, Razorpay ids, API keys), so a secret
+inside an exception string is masked as well.
 """
 
 import re
@@ -30,7 +32,8 @@ _SUBSTRING_KEYS = (
     "share",
     "signature",
 )
-# Whole words (a key is split on _ - . space and camelCase first): "otp" must not match "footprint", "text" not "contexts".
+# Whole words (a key is split on _ - . space and camelCase first): "otp" must not
+# match "footprint", "text" not "contexts".
 _WORD_KEYS = frozenset(
     {
         "otp",
@@ -68,10 +71,12 @@ EMAIL = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
 JWT = re.compile(r"eyJ[A-Za-z0-9_\-]{5,}\.[A-Za-z0-9_\-]{5,}\.[A-Za-z0-9_\-]*")
 BEARER = re.compile(r"(?i)\b(bearer|basic)\s+[A-Za-z0-9._~+/=\-]{8,}")
 RAZORPAY = re.compile(
-    r"\b(?:pay|order|rfnd|sub|cust|inv|plan|qr|acc|card)_[A-Za-z0-9]{8,}\b|\brzp_(?:live|test)_[A-Za-z0-9]+"
+    r"\b(?:pay|order|rfnd|sub|cust|inv|plan|qr|acc|card)_[A-Za-z0-9]{8,}\b"
+    r"|\brzp_(?:live|test)_[A-Za-z0-9]+"
 )
 API_KEY = re.compile(
-    r"\b(?:sk|pk|gsk|rk|xox[bap]|ghp|glpat)[-_][A-Za-z0-9_\-]{16,}\b|\bAIza[A-Za-z0-9_\-]{20,}\b"
+    r"\b(?:sk|pk|gsk|rk|xox[bap]|ghp|glpat)[-_][A-Za-z0-9_\-]{16,}\b"
+    r"|\bAIza[A-Za-z0-9_\-]{20,}\b"
 )
 URL_SECRET = re.compile(
     r"(?i)([?&][a-z_]*(?:key|token|secret|password|sig|code|otp)[a-z_]*=)[^&\s]+"
@@ -100,7 +105,7 @@ def scrub_string(value: str) -> str:
 
 
 def redact(value: Any, *, top: bool = False) -> Any:
-    """A copy of `value` with sensitive keys blanked and secrets masked inside strings."""
+    """A copy of `value` with sensitive keys blanked and secrets masked in strings."""
     if isinstance(value, Mapping):
         out: dict[Any, Any] = {}
         for k, v in value.items():

@@ -1,4 +1,5 @@
 from concurrent import futures
+
 import grpc
 
 from app.core.config import settings
@@ -35,7 +36,8 @@ class GRPCServer:
         self.server.add_insecure_port(bind_address)
         self.server.start()
         logger.info(
-            f"gRPC server started on {bind_address} with {settings.GRPC_MAX_WORKERS} workers."
+            f"gRPC server started on {bind_address} with {settings.GRPC_MAX_WORKERS} "
+            f"workers."
         )
 
     def stop(self, grace: float = 5.0) -> None:

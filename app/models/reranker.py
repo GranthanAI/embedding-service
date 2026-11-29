@@ -58,7 +58,8 @@ class Reranker:
                 )
                 RERANK_MODEL_LOADED.set(1)
                 logger.info(
-                    f"Loaded reranker '{self.model_name}' in {time.perf_counter() - start:.1f}s"
+                    f"Loaded reranker '{self.model_name}' "
+                    f"in {time.perf_counter() - start:.1f}s"
                 )
             except Exception as e:
                 RERANK_MODEL_LOADED.set(0)
@@ -68,7 +69,9 @@ class Reranker:
                 )
 
     def unload(self) -> None:
-        """Frees the model (waits for an in-flight predict). A later rerank() lazily reloads it."""
+        """Frees the model (waits for an in-flight predict). A later rerank()
+        lazily reloads it.
+        """
         with self._predict_lock:
             with self._lock:
                 self._model = None

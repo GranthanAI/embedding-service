@@ -18,7 +18,9 @@ QUERY_CACHE_MISSES = Counter(
 
 
 def normalise_text(text: str) -> str:
-    """Whitespace-normalised form used as cache key (the tokenizer ignores whitespace runs)."""
+    """Whitespace-normalised form used as cache key (the tokenizer ignores whitespace
+    runs).
+    """
     return " ".join(text.split())
 
 
@@ -52,7 +54,8 @@ class RedisLayer:
     def _trip(self, e: Exception) -> None:
         self._down_until = time.monotonic() + self.cooldown
         logger.warning(
-            f"Query cache Redis unavailable, skipping for {self.cooldown:.0f}s: {type(e).__name__}"
+            f"Query cache Redis unavailable, skipping for {self.cooldown:.0f}s: "
+            f"{type(e).__name__}"
         )
 
     def get(self, key: str) -> Optional[List[float]]:
@@ -79,7 +82,9 @@ class RedisLayer:
 
 
 class QueryCache:
-    """LRU cache of single-query embeddings keyed by (model, normalised text). size 0 disables."""
+    """LRU cache of single-query embeddings keyed by (model, normalised text). size 0
+    disables.
+    """
 
     def __init__(self, size: int = 0, redis_layer: Optional[RedisLayer] = None):
         self.size = size

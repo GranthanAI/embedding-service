@@ -7,7 +7,6 @@ from app.core.exceptions import (
     TextTooLongException,
     ValidationException,
 )
-from app.core.logging import logger
 from app.core.metrics import (
     EMBEDDING_BATCH_SIZE,
     EMBEDDING_ERRORS,
@@ -66,7 +65,9 @@ class EmbeddingService:
         try:
             valid_text = self.validate_text(text)
             cache = self.query_cache
-            # The cache is keyed by model AND prefix: the same text embeds differently under another prefix, and a Redis layer outlives restarts.
+            # The cache is keyed by model AND prefix: the same text embeds
+            # differently under another prefix, and a Redis layer outlives
+            # restarts.
             cache_model = (
                 f"{self.model_manager.model_name}|{self.query_prefix}"
                 if self.query_prefix

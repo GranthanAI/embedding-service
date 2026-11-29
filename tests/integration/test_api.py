@@ -1,9 +1,9 @@
 from unittest.mock import MagicMock
-from fastapi.testclient import TestClient
+
 import pytest
+from fastapi.testclient import TestClient
 
 from app.main import app
-from app.services.embedding_service import EmbeddingService
 
 
 @pytest.fixture
@@ -35,7 +35,8 @@ def client_with_mocked_service(monkeypatch):
     monkeypatch.setattr(Container, "init_resources", mock_init_resources)
     monkeypatch.setattr(Container, "shutdown_resources", mock_shutdown_resources)
 
-    # Disable gRPC server start in test lifespan to avoid port conflicts / background threads
+    # Disable gRPC server start in test lifespan to avoid port conflicts /
+    # background threads
     from app.grpc.server import GRPCServer
 
     monkeypatch.setattr(GRPCServer, "start", lambda self: None)

@@ -9,12 +9,16 @@ from app.models.reranker import Reranker
 
 class RerankerPool:
     """
-    The rerankers this server may use: a default (RERANKER_MODEL) plus an allowlist (RERANKER_ALLOWED_MODELS) that a request can select
-    with RerankRequest.model. Models load lazily and at most `max_loaded` stay in memory: selecting another evicts the least recently used.
-    A model outside the allowlist is refused, so callers can never make this service download or load an arbitrary model.
+    The rerankers this server may use: a default (RERANKER_MODEL) plus an
+    allowlist (RERANKER_ALLOWED_MODELS) that a request can select with
+    RerankRequest.model. Models load lazily and at most `max_loaded` stay in
+    memory: selecting another evicts the least recently used.
+    A model outside the allowlist is refused, so callers can never make this service
+    download or load an arbitrary model.
 
-    The pool exposes the same surface the servicer used on a single Reranker (`model_name`, `rerank`, `load`, `is_loaded`) for the default
-    model, plus `for_model()` for a requested one.
+    The pool exposes the same surface the servicer used on a single Reranker
+    (`model_name`, `rerank`, `load`, `is_loaded`) for the default model,
+    plus `for_model()` for a requested one.
     """
 
     def __init__(
@@ -40,7 +44,8 @@ class RerankerPool:
         name = (model or "").strip() or self.model_name
         if name not in self.allowed:
             raise ValidationException(
-                f"Reranker '{name}' is not enabled on this server. Enabled: {', '.join(self.allowed)}."
+                f"Reranker '{name}' is not enabled on this server. Enabled: "
+                f"{', '.join(self.allowed)}."
             )
         with self._lock:
             reranker = self._rerankers.get(name)
@@ -64,7 +69,8 @@ class RerankerPool:
                     if r is not reranker and r.is_loaded()
                 )
                 logger.info(
-                    f"Evicting reranker '{victim_name}' to stay within RERANKER_MAX_LOADED={self.max_loaded}"
+                    f"Evicting reranker '{victim_name}' to stay within "
+                    f"RERANKER_MAX_LOADED={self.max_loaded}"
                 )
                 self._rerankers[victim_name].unload()
                 del self._rerankers[victim_name]

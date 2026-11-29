@@ -44,7 +44,10 @@ class ConsoleFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
         request_id = getattr(record, "request_id", None) or "-"
         timestamp = self.formatTime(record, "%Y-%m-%d %H:%M:%S")
-        log_message = f"{timestamp} [{record.levelname}] [{request_id}] {record.name}: {record.getMessage()}"
+        log_message = (
+            f"{timestamp} [{record.levelname}] [{request_id}] "
+            f"{record.name}: {record.getMessage()}"
+        )
         if record.exc_info:
             log_message += f"\n{self.formatException(record.exc_info)}"
         return log_message

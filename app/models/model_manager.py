@@ -2,7 +2,6 @@ import os
 import threading
 from typing import List, Optional
 
-import numpy as np
 from sentence_transformers import SentenceTransformer
 
 from app.core.exceptions import ModelLoadException, OverloadedException
@@ -17,9 +16,11 @@ from app.models.priority_gate import PriorityGate
 
 
 def resolve_load_target(model_name: str, model_path: Optional[str]) -> tuple[str, str]:
-    """(what to load, why). A local MODEL_PATH is used only if it names the same model as MODEL_NAME (compared by last path component,
-    case-insensitively); otherwise MODEL_NAME is loaded. Without this, setting MODEL_NAME=<another model> while MODEL_PATH still pointed at
-    the previous one would load the OLD weights under the NEW name and index vectors that are mislabelled.
+    """(what to load, why). A local MODEL_PATH is used only if it names the same
+    model as MODEL_NAME (compared by last path component, case-insensitively);
+    otherwise MODEL_NAME is loaded. Without this, setting MODEL_NAME=<another
+    model> while MODEL_PATH still pointed at the previous one would load the OLD
+    weights under the NEW name and index vectors that are mislabelled.
     """
     if not model_path or not os.path.exists(model_path):
         return model_name, "model_path_unset_or_missing"
@@ -71,7 +72,8 @@ class ModelManager:
     def load_model(self) -> None:
         """
         Loads model into memory once.
-        Checks model_path first if specified and exists, otherwise falls back to model_name.
+        Checks model_path first if specified and exists, otherwise falls back to
+        model_name.
         """
         with self._lock:
             if self._model is not None:
@@ -81,7 +83,8 @@ class ModelManager:
             target, why = resolve_load_target(self.model_name, self.model_path)
             if why == "model_path_is_a_different_model":
                 logger.warning(
-                    f"MODEL_PATH '{self.model_path}' is a different model than MODEL_NAME '{self.model_name}'; ignoring MODEL_PATH and "
+                    f"MODEL_PATH '{self.model_path}' is a different model than "
+                    f"MODEL_NAME '{self.model_name}'; ignoring MODEL_PATH and "
                     "loading MODEL_NAME."
                 )
             elif target == self.model_path:
@@ -90,7 +93,8 @@ class ModelManager:
                 )
             else:
                 logger.info(
-                    f"Local path '{self.model_path}' not found or unspecified. Loading from model name: {target}"
+                    f"Local path '{self.model_path}' not found or unspecified. "
+                    f"Loading from model name: {target}"
                 )
 
             try:
@@ -100,7 +104,8 @@ class ModelManager:
                     self._model.max_seq_length = self.max_seq_length_cap
                 MODEL_LOADED.set(1)
                 logger.info(
-                    f"Successfully loaded model '{self.model_name}' (dimension={self._dimension}) on device '{self.device}'."
+                    f"Successfully loaded model '{self.model_name}' "
+                    f"(dimension={self._dimension}) on device '{self.device}'."
                 )
                 self._warmup()
             except Exception as e:
@@ -122,13 +127,17 @@ class ModelManager:
         return self._dimension
 
     def get_max_seq_length(self) -> int:
-        """Tokens the loaded model reads per text (longer input is truncated by the model, not rejected)."""
+        """Tokens the loaded model reads per text (longer input is truncated by the
+        model, not rejected).
+        """
         if self._model is None:
             raise ModelLoadException("Model is not loaded.")
         return int(self._model.max_seq_length)
 
     def get_tokenizer_id(self) -> str:
-        """Hugging Face id of the tokenizer for this model. A bare sentence-transformers name gets its org prefix."""
+        """Hugging Face id of the tokenizer for this model. A bare sentence-
+        transformers name gets its org prefix.
+        """
         if self._tokenizer_id:
             return self._tokenizer_id
         return (
@@ -139,8 +148,9 @@ class ModelManager:
 
     def count_truncated(self, texts: List[str]) -> int:
         """
-        Counts inputs whose token length exceeds the model's max_seq_length (the model silently
-        truncates them). Observational only: never changes the vectors, never raises.
+        Counts inputs whose token length exceeds the model's max_seq_length (the model
+        silently truncates them). Observational only: never changes the vectors,
+        never raises.
         """
         if not self.truncation_metric or self._model is None:
             return 0
@@ -159,7 +169,8 @@ class ModelManager:
 
     def encode_single(self, text: str) -> List[float]:
         """
-        Encodes a single string into an embedding vector (interactive lane when priority lanes are on).
+        Encodes a single string into an embedding vector (interactive lane when
+        priority lanes are on).
         """
         if self._model is None:
             raise ModelLoadException("Model is not loaded.")
@@ -177,8 +188,9 @@ class ModelManager:
 
     def encode_batch(self, texts: List[str]) -> List[List[float]]:
         """
-        Encodes a batch of strings into embedding vectors (bulk lane when priority lanes are on:
-        bounded admission, processed in slices so interactive calls can interleave).
+        Encodes a batch of strings into embedding vectors (bulk lane when priority
+        lanes are on: bounded admission, processed in slices so interactive calls can
+        interleave).
         """
         if self._model is None:
             raise ModelLoadException("Model is not loaded.")
@@ -202,13 +214,15 @@ class ModelManager:
             if self._pending_bulk >= self.bulk_max_pending:
                 BULK_REJECTED.inc()
                 raise OverloadedException(
-                    f"Bulk embedding queue is full ({self.bulk_max_pending} batches pending); retry later."
+                    f"Bulk embedding queue is full ({self.bulk_max_pending} batches "
+                    f"pending); retry later."
                 )
             self._pending_bulk += 1
         try:
             out: List[List[float]] = []
             for start in range(0, len(texts), self.bulk_slice_size):
-                piece = texts[start : start + self.bulk_slice_size]
+                end = start + self.bulk_slice_size
+                piece = texts[start:end]
                 with self.gate.bulk():
                     embeddings = self._model.encode(
                         piece,

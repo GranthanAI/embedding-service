@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, status
+
 from app.api.dependencies import get_embedding_service
 from app.schemas.embedding import (
     BatchEmbeddingRequest,
@@ -16,7 +17,10 @@ router = APIRouter()
     response_model=EmbeddingResponse,
     status_code=status.HTTP_200_OK,
     summary="Generate single text embedding vector",
-    description="Encodes a single text string into a 384-dimensional vector using all-MiniLM-L6-v2.",
+    description=(
+        "Encodes a single text string into a 384-dimensional vector "
+        "using all-MiniLM-L6-v2."
+    ),
 )
 async def generate_single_embedding(
     request: EmbeddingRequest,
@@ -30,7 +34,10 @@ async def generate_single_embedding(
     response_model=BatchEmbeddingResponse,
     status_code=status.HTTP_200_OK,
     summary="Generate batch text embedding vectors",
-    description="Encodes multiple text strings in a single batch request into 384-dimensional vectors.",
+    description=(
+        "Encodes multiple text strings in a single batch request "
+        "into 384-dimensional vectors."
+    ),
 )
 async def generate_batch_embeddings(
     request: BatchEmbeddingRequest,

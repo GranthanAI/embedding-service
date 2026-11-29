@@ -1,4 +1,5 @@
 from fastapi import Request
+
 from app.services.embedding_service import EmbeddingService
 
 

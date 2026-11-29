@@ -1,11 +1,12 @@
 import os
+
+import uvicorn
 from fastapi import FastAPI, Response, status
 from prometheus_client import make_asgi_app
-import uvicorn
 
 from app.api.router import api_router
 from app.core.config import settings
-from app.core.logging import logger, setup_logging
+from app.core.logging import setup_logging
 from app.core.sentry import init_sentry
 from app.lifespan import lifespan
 from app.middleware.correlation import CorrelationIDMiddleware
@@ -13,7 +14,8 @@ from app.middleware.exception_handler import register_exception_handlers
 from app.schemas.embedding import HealthResponse, ReadinessResponse
 
 setup_logging(debug_mode=settings.DEBUG, log_level=settings.LOG_LEVEL)
-# REST and gRPC both run in this one process (app/lifespan.py), so this single call covers them.
+# REST and gRPC both run in this one process (app/lifespan.py), so this single call
+# covers them.
 init_sentry(
     settings.SENTRY_DSN,
     settings.SENTRY_ENVIRONMENT or settings.APP_ENV,
@@ -22,7 +24,10 @@ init_sentry(
 
 app = FastAPI(
     title="GraphGPT Embedding Service",
-    description="Standalone internal microservice for generating text embeddings using all-MiniLM-L6-v2.",
+    description=(
+        "Standalone internal microservice for generating text embeddings "
+        "using all-MiniLM-L6-v2."
+    ),
     version="1.0.0",
     lifespan=lifespan,
     docs_url="/docs",
@@ -91,6 +96,7 @@ if __name__ == "__main__":
         port=settings.REST_PORT,
         reload=False,
         proxy_headers=True,
-        # Comma-separated proxy IPs/CIDRs whose X-Forwarded-* headers are trusted (the gateway / LB).
+        # Comma-separated proxy IPs/CIDRs whose X-Forwarded-* headers are
+        # trusted (the gateway / LB).
         forwarded_allow_ips=os.environ.get("FORWARDED_ALLOW_IPS", "127.0.0.1"),
     )

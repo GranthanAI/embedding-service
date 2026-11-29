@@ -57,7 +57,8 @@ EMBEDDING_INPUTS = Counter(
 
 EMBEDDING_TRUNCATED = Counter(
     "embedding_truncated_total",
-    "Texts longer than the model max_seq_length in tokens (the model truncates them silently)",
+    "Texts longer than the model max_seq_length in tokens (the model truncates them "
+    "silently)",
 )
 
 BULK_REJECTED = Counter(

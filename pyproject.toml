@@ -45,7 +45,9 @@ explicit = true
 [tool.black]
 line-length = 88
 target-version = ['py312']
+extend-exclude = "app/grpc/generated"
 
 [tool.isort]
 profile = "black"
 line_length = 88
+skip_glob = ["app/grpc/generated/*"]
