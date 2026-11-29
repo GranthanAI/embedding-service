@@ -6,12 +6,15 @@ import uvicorn
 from app.api.router import api_router
 from app.core.config import settings
 from app.core.logging import logger, setup_logging
+from app.core.sentry import init_sentry
 from app.lifespan import lifespan
 from app.middleware.correlation import CorrelationIDMiddleware
 from app.middleware.exception_handler import register_exception_handlers
 from app.schemas.embedding import HealthResponse, ReadinessResponse
 
 setup_logging(debug_mode=settings.DEBUG, log_level=settings.LOG_LEVEL)
+# REST and gRPC both run in this one process (app/lifespan.py), so this single call covers them.
+init_sentry(settings.SENTRY_DSN, settings.SENTRY_ENVIRONMENT or settings.APP_ENV, settings.SENTRY_RELEASE)
 
 app = FastAPI(
     title="GraphGPT Embedding Service",

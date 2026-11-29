@@ -17,6 +17,10 @@ class SystemSettings(BaseSettings):
     APP_NAME: str = "graphgpt-embedding-service"
     APP_ENV: str = "development"
     DEBUG: bool = True
+    # Error reporting: nothing is sent without a DSN. SENTRY_ENVIRONMENT defaults to APP_ENV; SENTRY_RELEASE is the git sha.
+    SENTRY_DSN: str = ""
+    SENTRY_ENVIRONMENT: str = ""
+    SENTRY_RELEASE: str = ""
     LOG_LEVEL: str = "INFO"
 
     # ── Model Config ─────────────────────────────────────────────────────────
