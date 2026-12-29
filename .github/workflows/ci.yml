@@ -26,3 +26,8 @@ jobs:
       - name: Unit tests (tests/integration is not run here)
         run: uv run python -m pytest -q tests/unit
       - run: docker build -t embedding-service .
+      # A build succeeds even when the image cannot start: run it once, so a broken start fails CI.
+      - name: Image launcher runs
+        run: docker run --rm embedding-service sh -c 'command -v uvicorn && uvicorn --version'
+      - name: Image imports the app
+        run: docker run --rm embedding-service python -c "import app.main"
