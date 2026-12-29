@@ -15,7 +15,10 @@ class EmbeddingResponse(BaseModel):
     model: str = Field(..., examples=["all-MiniLM-L6-v2"])
     dimension: int = Field(..., examples=[384])
     embedding: List[float] = Field(
-        ..., description="Generated 384-dimensional float vector"
+        ..., description="Generated float vector (`dimension` values)"
+    )
+    total_tokens: Optional[int] = Field(
+        None, description="Tokens billed by the provider; null for local models"
     )
 
 
@@ -31,7 +34,10 @@ class BatchEmbeddingResponse(BaseModel):
     model: str = Field(..., examples=["all-MiniLM-L6-v2"])
     dimension: int = Field(..., examples=[384])
     embeddings: List[List[float]] = Field(
-        ..., description="List of generated 384-dimensional float vectors"
+        ..., description="List of generated float vectors (`dimension` values each)"
+    )
+    total_tokens: Optional[int] = Field(
+        None, description="Tokens billed by the provider; null for local models"
     )
 
 

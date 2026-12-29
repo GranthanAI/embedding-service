@@ -65,3 +65,14 @@ BULK_REJECTED = Counter(
     "embedding_bulk_rejected_total",
     "Bulk batches rejected because the bulk queue was full",
 )
+
+PROVIDER_REQUESTS = Counter(
+    "embedding_provider_requests_total",
+    "HTTP attempts to a remote embedding provider",
+    ["result"],
+)
+
+PROVIDER_TOKENS = Counter(
+    "embedding_provider_tokens_total",
+    "Tokens billed by the remote embedding provider",
+)

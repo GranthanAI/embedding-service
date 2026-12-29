@@ -3,6 +3,7 @@ import grpc
 from app.core.exceptions import (
     EmbeddingServiceException,
     OverloadedException,
+    UpstreamException,
     ValidationException,
 )
 from app.core.logging import logger
@@ -25,7 +26,8 @@ class EmbeddingServiceServicer(embedding_pb2_grpc.EmbeddingServiceServicer):
         if self.reranker is None:
             context.abort(
                 grpc.StatusCode.UNIMPLEMENTED,
-                "Reranker is disabled on this server (RERANKER_ENABLED=false).",
+                "Reranker is disabled on this server (RERANKER_ENABLED=false or "
+                "EMBEDDING_PROVIDER=openai).",
             )
             return embedding_pb2.RerankResponse()
         try:
@@ -65,11 +67,17 @@ class EmbeddingServiceServicer(embedding_pb2_grpc.EmbeddingServiceServicer):
         try:
             res = self.embedding_service.generate_single(request.text)
             return embedding_pb2.EmbeddingResponse(
-                model=res.model, dimension=res.dimension, embedding=res.embedding
+                model=res.model,
+                dimension=res.dimension,
+                embedding=res.embedding,
+                total_tokens=res.total_tokens,
             )
         except OverloadedException as e:
             logger.warning("gRPC GenerateEmbedding rejected: bulk queue full")
             context.abort(grpc.StatusCode.RESOURCE_EXHAUSTED, e.message)
+        except UpstreamException as e:
+            logger.warning(f"gRPC GenerateEmbedding provider error: {e.message}")
+            context.abort(grpc.StatusCode[e.code], e.message)
         except EmbeddingServiceException as e:
             logger.warning(f"gRPC GenerateEmbedding validation error: {e.message}")
             context.abort(grpc.StatusCode.INVALID_ARGUMENT, e.message)
@@ -102,11 +110,17 @@ class EmbeddingServiceServicer(embedding_pb2_grpc.EmbeddingServiceServicer):
             res = self.embedding_service.generate_batch(list(request.texts))
             vectors = [embedding_pb2.FloatVector(values=v) for v in res.embeddings]
             return embedding_pb2.BatchEmbeddingResponse(
-                model=res.model, dimension=res.dimension, embeddings=vectors
+                model=res.model,
+                dimension=res.dimension,
+                embeddings=vectors,
+                total_tokens=res.total_tokens,
             )
         except OverloadedException as e:
             logger.warning("gRPC GenerateEmbeddings rejected: bulk queue full")
             context.abort(grpc.StatusCode.RESOURCE_EXHAUSTED, e.message)
+        except UpstreamException as e:
+            logger.warning(f"gRPC GenerateEmbeddings provider error: {e.message}")
+            context.abort(grpc.StatusCode[e.code], e.message)
         except EmbeddingServiceException as e:
             logger.warning(f"gRPC GenerateEmbeddings validation error: {e.message}")
             context.abort(grpc.StatusCode.INVALID_ARGUMENT, e.message)

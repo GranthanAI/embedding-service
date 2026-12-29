@@ -1,3 +1,6 @@
+from typing import Literal
+
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -11,6 +14,7 @@ class SystemSettings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        hide_input_in_errors=True,  # a bad setting must never echo the API key
     )
 
     # ── Application ──────────────────────────────────────────────────────────
@@ -47,6 +51,20 @@ class SystemSettings(BaseSettings):
     QUERY_PREFIX: str = ""
     PASSAGE_PREFIX: str = ""
     VECTOR_DIMENSION: int = 384
+
+    # ── Provider ─────────────────────────────────────────────────────────────
+    # local  = sentence-transformers in this process (MODEL_* settings above).
+    # openai = OpenAI embeddings API; needs OPENAI_API_KEY, loads no model and
+    #          has no reranker (Rerank answers UNIMPLEMENTED).
+    EMBEDDING_PROVIDER: Literal["local", "openai"] = "local"
+    OPENAI_API_KEY: SecretStr = SecretStr("")
+    OPENAI_EMBEDDING_MODEL: str = "text-embedding-3-small"
+    OPENAI_EMBEDDING_DIMENSION: int = Field(768, ge=1, le=1536)
+    OPENAI_BASE_URL: str = "https://api.openai.com/v1"
+    OPENAI_CONNECT_TIMEOUT_SECONDS: float = Field(5.0, gt=0)
+    OPENAI_READ_TIMEOUT_SECONDS: float = Field(30.0, gt=0)
+    OPENAI_MAX_RETRIES: int = Field(3, ge=0, le=10)  # retries after the first try
+    OPENAI_MAX_CONCURRENT_REQUESTS: int = Field(8, ge=1)
 
     # ── Batch & Limits ───────────────────────────────────────────────────────
     BATCH_SIZE: int = 64

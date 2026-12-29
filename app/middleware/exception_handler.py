@@ -7,6 +7,7 @@ from app.core.exceptions import (
     ModelLoadException,
     OverloadedException,
     TextTooLongException,
+    UpstreamException,
     ValidationException,
 )
 from app.core.logging import logger
@@ -62,6 +63,20 @@ def register_exception_handlers(app: FastAPI) -> None:
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             content=ErrorResponse(
                 error="Overloaded", code=exc.code, details=exc.message
+            ).model_dump(),
+        )
+
+    @app.exception_handler(UpstreamException)
+    async def upstream_handler(request: Request, exc: UpstreamException):
+        logger.warning(f"Embedding provider error: {exc.message}")
+        codes = {
+            "RESOURCE_EXHAUSTED": status.HTTP_429_TOO_MANY_REQUESTS,
+            "DEADLINE_EXCEEDED": status.HTTP_504_GATEWAY_TIMEOUT,
+        }
+        return JSONResponse(
+            status_code=codes.get(exc.code, status.HTTP_503_SERVICE_UNAVAILABLE),
+            content=ErrorResponse(
+                error="Embedding Provider Error", code=exc.code, details=exc.message
             ).model_dump(),
         )
 

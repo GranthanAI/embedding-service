@@ -31,3 +31,9 @@ jobs:
         run: docker run --rm embedding-service sh -c 'command -v uvicorn && uvicorn --version'
       - name: Image imports the app
         run: docker run --rm embedding-service python -c "import app.main"
+      # The production variant for OpenAI embeddings: no torch, still starts.
+      - run: docker build --build-arg EMBEDDING_PROVIDER=openai -t embedding-service:openai .
+      - name: OpenAI image launcher runs and imports the app without torch
+        run: |
+          docker run --rm embedding-service:openai sh -c 'command -v uvicorn && uvicorn --version'
+          docker run --rm embedding-service:openai python -c "import importlib.util as u, app.main; assert not u.find_spec('torch') and not u.find_spec('sentence_transformers')"

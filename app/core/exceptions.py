@@ -51,3 +51,13 @@ class BatchSizeExceededException(ValidationException):
         super().__init__(
             f"Batch size {actual_batch} exceeds maximum limit of {max_batch}"
         )
+
+
+class UpstreamException(EmbeddingServiceException):
+    """The embedding provider failed. `code` is the gRPC status name the caller gets
+    (UNAVAILABLE, RESOURCE_EXHAUSTED or DEADLINE_EXCEEDED). The message never
+    carries the provider's response body, which may echo input text.
+    """
+
+    def __init__(self, message: str, code: str = "UNAVAILABLE"):
+        super().__init__(message, code=code)

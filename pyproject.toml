@@ -7,8 +7,9 @@ requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.109.0",
     "uvicorn>=0.27.0",
-    "sentence-transformers>=3.0.0",
-    "torch>=2.3.0",
+    # the openai provider (EMBEDDING_PROVIDER=openai)
+    "httpx>=0.26.0",
+    "tiktoken>=0.7.0",
     "grpcio>=1.60.0",
     "grpcio-tools>=1.60.0",
     "pydantic>=2.6.0",
@@ -19,18 +20,23 @@ dependencies = [
 ]
 
 [dependency-groups]
+# The local provider only. The openai image is built without it (no torch).
+local = [
+    "sentence-transformers>=3.0.0",
+    "torch>=2.3.0",
+]
 dev = [
     "pytest>=8.0.0",
     "pytest-asyncio>=0.23.5",
     "black>=24.1.1",
     "flake8>=7.0.0",
     "isort>=5.13.2",
-    "httpx>=0.26.0",
 ]
 
 # Application, not a library: uv installs dependencies only.
 [tool.uv]
 package = false
+default-groups = ["dev", "local"]
 
 # CPU-only inference (see README): resolve torch from the PyTorch CPU index so
 # Linux/Docker builds do not pull the multi-GB CUDA wheels.

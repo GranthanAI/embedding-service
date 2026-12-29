@@ -28,3 +28,9 @@ make protos    # Compile gRPC protos
 make dev       # Start service
 make test      # Run test suite
 ```
+
+## OpenAI embeddings (production)
+
+Local is the default. `EMBEDDING_PROVIDER=openai` plus `OPENAI_API_KEY` uses `text-embedding-3-small` at 768 dimensions;
+build that image with `--build-arg EMBEDDING_PROVIDER=openai`. Settings, migration order and open items:
+`reports/openai-embeddings.md`.

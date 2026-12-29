@@ -18,8 +18,8 @@ router = APIRouter()
     status_code=status.HTTP_200_OK,
     summary="Generate single text embedding vector",
     description=(
-        "Encodes a single text string into a 384-dimensional vector "
-        "using all-MiniLM-L6-v2."
+        "Encodes a single text string into a vector with the configured "
+        "embedding model."
     ),
 )
 async def generate_single_embedding(
@@ -35,8 +35,7 @@ async def generate_single_embedding(
     status_code=status.HTTP_200_OK,
     summary="Generate batch text embedding vectors",
     description=(
-        "Encodes multiple text strings in a single batch request "
-        "into 384-dimensional vectors."
+        "Encodes multiple text strings in a single batch request " "into vectors."
     ),
 )
 async def generate_batch_embeddings(

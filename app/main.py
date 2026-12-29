@@ -26,7 +26,7 @@ app = FastAPI(
     title="GraphGPT Embedding Service",
     description=(
         "Standalone internal microservice for generating text embeddings "
-        "using all-MiniLM-L6-v2."
+        "using a local model or OpenAI (EMBEDDING_PROVIDER)."
     ),
     version="1.0.0",
     lifespan=lifespan,
@@ -67,7 +67,9 @@ async def health_check():
     summary="Readiness Probe",
 )
 async def readiness_check(response: Response):
-    """Deep readiness probe checking model loading status."""
+    """Deep readiness probe: the local model is loaded, or (openai) the provider is
+    configured. Never calls the provider.
+    """
     container = getattr(app.state, "container", None)
     model_ok = (
         container is not None
@@ -82,7 +84,7 @@ async def readiness_check(response: Response):
     return ReadinessResponse(
         status="UP",
         details={
-            "model": settings.MODEL_NAME,
+            "model": container.model_manager.model_name,
             "dimension": str(container.model_manager.get_dimension()),
             "device": settings.DEVICE,
         },

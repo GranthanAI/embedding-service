@@ -68,16 +68,21 @@ class EmbeddingService:
             # The cache is keyed by model AND prefix: the same text embeds
             # differently under another prefix, and a Redis layer outlives
             # restarts.
-            cache_model = (
-                f"{self.model_manager.model_name}|{self.query_prefix}"
-                if self.query_prefix
-                else self.model_manager.model_name
-            )
+            manager = self.model_manager
+            # A provider that bills by token says so; its vectors also depend on
+            # settings the model name does not show (dimension).
+            metered = getattr(manager, "reports_tokens", False) is True
+            name = manager.cache_namespace if metered else manager.model_name
+            cache_model = f"{name}|{self.query_prefix}" if self.query_prefix else name
             vector = cache.get(cache_model, valid_text) if cache else None
+            tokens = 0 if metered else None  # a cache hit costs nothing
             if vector is None:
-                vector = self.model_manager.encode_single(
-                    self.query_prefix + valid_text
-                )
+                if metered:
+                    vector, tokens = manager.encode_single_with_usage(
+                        self.query_prefix + valid_text
+                    )
+                else:
+                    vector = manager.encode_single(self.query_prefix + valid_text)
                 if cache:
                     cache.put(cache_model, valid_text, vector)
 
@@ -89,6 +94,7 @@ class EmbeddingService:
                 model=self.model_manager.model_name,
                 dimension=self.model_manager.get_dimension(),
                 embedding=vector,
+                total_tokens=tokens,
             )
         except Exception as e:
             EMBEDDING_REQUESTS.labels(request_type="single", status="failure").inc()
@@ -110,9 +116,12 @@ class EmbeddingService:
             EMBEDDING_BATCH_SIZE.observe(len(texts))
 
             validated_texts = [self.validate_text(t) for t in texts]
-            vectors = self.model_manager.encode_batch(
-                [self.passage_prefix + t for t in validated_texts]
-            )
+            inputs = [self.passage_prefix + t for t in validated_texts]
+            tokens = None
+            if getattr(self.model_manager, "reports_tokens", False) is True:
+                vectors, tokens = self.model_manager.encode_batch_with_usage(inputs)
+            else:
+                vectors = self.model_manager.encode_batch(inputs)
 
             duration = time.perf_counter() - start_time
             EMBEDDING_LATENCY.labels(request_type="batch").observe(duration)
@@ -122,6 +131,7 @@ class EmbeddingService:
                 model=self.model_manager.model_name,
                 dimension=self.model_manager.get_dimension(),
                 embeddings=vectors,
+                total_tokens=tokens,
             )
         except Exception as e:
             EMBEDDING_REQUESTS.labels(request_type="batch", status="failure").inc()

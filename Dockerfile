@@ -1,4 +1,6 @@
 # Dependency source: pyproject.toml + the committed uv.lock (requires-python >= 3.12).
+# --build-arg EMBEDDING_PROVIDER=local (default) | openai. The openai image has no
+# torch / sentence-transformers and cannot run the local provider or the reranker.
 
 # --- Build Stage ---
 FROM python:3.12-slim AS builder
@@ -13,8 +15,18 @@ WORKDIR /build
 
 # Install exactly what uv.lock pins (runtime dependencies only); --frozen fails
 # instead of re-resolving if the lock is out of date.
+ARG EMBEDDING_PROVIDER=local
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev --no-install-project
+RUN case "$EMBEDDING_PROVIDER" in \
+        local) uv sync --frozen --no-dev --no-install-project ;; \
+        openai) uv sync --frozen --no-dev --no-group local --no-install-project ;; \
+        *) echo "EMBEDDING_PROVIDER must be local or openai" >&2; exit 1 ;; \
+    esac
+
+# The tokenizer file is downloaded on first use: bake it in so the service needs no
+# second internet host at run time.
+RUN TIKTOKEN_CACHE_DIR=/opt/tiktoken /opt/venv/bin/python -c \
+    "import tiktoken; tiktoken.get_encoding('cl100k_base')"
 
 # Generate the gRPC stubs (not committed), keeping the package-style import the
 # service expects: `from app.grpc.generated import embedding_pb2`.
@@ -32,9 +44,13 @@ RUN useradd --system --uid 10001 --create-home appuser
 
 WORKDIR /app
 
+ARG EMBEDDING_PROVIDER=local
 COPY --from=builder /opt/venv /opt/venv
+COPY --from=builder /opt/tiktoken /opt/tiktoken
 ENV PATH="/opt/venv/bin:$PATH" \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    TIKTOKEN_CACHE_DIR=/opt/tiktoken \
+    EMBEDDING_PROVIDER="$EMBEDDING_PROVIDER"
 
 COPY app/ ./app/
 COPY protos/ ./protos/

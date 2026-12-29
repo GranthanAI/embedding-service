@@ -3,6 +3,7 @@ from typing import Optional
 from app.core.config import settings
 from app.core.logging import logger
 from app.models.model_manager import ModelManager
+from app.models.openai_embedder import OpenAIEmbedder
 from app.models.reranker import Reranker
 from app.models.reranker_pool import RerankerPool
 from app.services.embedding_service import EmbeddingService
@@ -25,20 +26,12 @@ class Container:
         """
         logger.info("Initializing DI Container resources...")
 
-        # 1. Initialize ModelManager (loads model once)
-        self.model_manager = ModelManager(
-            model_name=settings.MODEL_NAME,
-            model_path=settings.MODEL_PATH,
-            device=settings.DEVICE,
-            normalize=settings.NORMALIZE_EMBEDDINGS,
-            priority_lanes=settings.PRIORITY_LANES_ENABLED,
-            bulk_slice_size=settings.BULK_SLICE_SIZE,
-            bulk_max_pending=settings.BULK_MAX_PENDING,
-            truncation_metric=settings.TRUNCATION_METRIC_ENABLED,
-            max_seq_length=settings.MAX_SEQ_LENGTH,
-            tokenizer_id=settings.TOKENIZER_ID or None,
+        # 1. The embedding provider: both offer the same interface to the layers above
+        local = settings.EMBEDDING_PROVIDER == "local"
+        self.model_manager = (
+            self._local_model() if local else OpenAIEmbedder.from_settings(settings)
         )
-        self.model_manager.load_model()
+        self.model_manager.load_model()  # openai: checks configuration, no call
 
         # 2. Initialize Service Layer
         self.embedding_service = EmbeddingService(
@@ -61,7 +54,7 @@ class Container:
         )
 
         # 3. Reranker (lazy unless RERANKER_PRELOAD)
-        if settings.RERANKER_ENABLED:
+        if settings.RERANKER_ENABLED and local:
             self.reranker = RerankerPool(
                 default_model=settings.RERANKER_MODEL,
                 allowed_models=settings.RERANKER_ALLOWED_MODELS.split(","),
@@ -78,6 +71,21 @@ class Container:
                 self.reranker.load()
 
         logger.info("DI Container resources initialized successfully.")
+
+    @staticmethod
+    def _local_model() -> ModelManager:
+        return ModelManager(
+            model_name=settings.MODEL_NAME,
+            model_path=settings.MODEL_PATH,
+            device=settings.DEVICE,
+            normalize=settings.NORMALIZE_EMBEDDINGS,
+            priority_lanes=settings.PRIORITY_LANES_ENABLED,
+            bulk_slice_size=settings.BULK_SLICE_SIZE,
+            bulk_max_pending=settings.BULK_MAX_PENDING,
+            truncation_metric=settings.TRUNCATION_METRIC_ENABLED,
+            max_seq_length=settings.MAX_SEQ_LENGTH,
+            tokenizer_id=settings.TOKENIZER_ID or None,
+        )
 
     async def shutdown_resources(self) -> None:
         """

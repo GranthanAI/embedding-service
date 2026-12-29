@@ -2,8 +2,6 @@ import os
 import threading
 from typing import List, Optional
 
-from sentence_transformers import SentenceTransformer
-
 from app.core.exceptions import ModelLoadException, OverloadedException
 from app.core.logging import logger
 from app.core.metrics import (
@@ -13,6 +11,18 @@ from app.core.metrics import (
     MODEL_LOADED,
 )
 from app.models.priority_gate import PriorityGate
+
+# Imported on first use: the openai image has neither torch nor sentence-transformers.
+SentenceTransformer = None
+
+
+def _sentence_transformer_class():
+    global SentenceTransformer
+    if SentenceTransformer is None:
+        from sentence_transformers import SentenceTransformer as cls
+
+        SentenceTransformer = cls
+    return SentenceTransformer
 
 
 def resolve_load_target(model_name: str, model_path: Optional[str]) -> tuple[str, str]:
@@ -56,7 +66,7 @@ class ModelManager:
         self.model_path = model_path
         self.device = device
         self.normalize = normalize
-        self._model: Optional[SentenceTransformer] = None
+        self._model = None  # a SentenceTransformer once loaded
         self._lock = threading.RLock()
         self._dimension: int = 384
         self._tokenizer_id = tokenizer_id
@@ -98,7 +108,7 @@ class ModelManager:
                 )
 
             try:
-                self._model = SentenceTransformer(target, device=self.device)
+                self._model = _sentence_transformer_class()(target, device=self.device)
                 self._dimension = self._model.get_embedding_dimension()
                 if 0 < self.max_seq_length_cap < int(self._model.max_seq_length):
                     self._model.max_seq_length = self.max_seq_length_cap
